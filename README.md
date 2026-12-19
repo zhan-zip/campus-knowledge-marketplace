@@ -15,6 +15,8 @@ npm run dev
 
 ## GitHub Pages 演示
 
+**线上展示：<https://zhan-zip.github.io/campus-knowledge-marketplace/>**
+
 仓库已配置 GitHub Actions。推送到 `main` 后会构建和发布无需数据库、API 服务或 Secrets 的纯前端演示版。该版本用浏览器本地存储模拟注册登录、商品发布、收藏、私信、订单、模拟付款和评价，并使用 Hash 路由适配 GitHub Pages。
 
 演示账号可在当前浏览器现场注册。账号和数据只保存在此浏览器，不会同步到其他设备或访问者，也不具备真实的身份验证能力。清除站点数据会删除本地演示数据，模拟付款不会产生资金往来。仓库管理员首次启用 Pages 时，在 **Settings → Pages → Build and deployment** 将来源设为 **GitHub Actions**。成功部署后的站点地址会显示在 Actions 部署结果和 Pages 设置中。
