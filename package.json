@@ -8,8 +8,10 @@
     "dev:web": "vite --host 0.0.0.0",
     "dev:api": "node --watch server/index.js",
     "build": "vue-tsc --noEmit && vite build",
+    "build:pages": "vue-tsc --noEmit && vite build --mode pages",
     "start": "node server/index.js",
     "test": "vitest run",
+    "test:smoke": "node scripts/smoke-test.mjs",
     "preview": "vite preview --host 0.0.0.0",
     "db:seed": "node server/seed.js"
   },
@@ -17,6 +19,7 @@
     "@fastify/cors": "^11.2.0",
     "@fastify/jwt": "^10.0.0",
     "bcryptjs": "^3.0.2",
+    "dotenv": "^18.0.10",
     "fastify": "^5.6.2",
     "lucide-vue-next": "^0.555.0",
     "mysql2": "^3.15.3",
