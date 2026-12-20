@@ -21,12 +21,12 @@ export async function buildApp(){
  const privateRoute={onRequest:[app.authenticate]}
  function token(user){return app.jwt.sign({sub:user.id,name:user.name,email:user.email},{expiresIn:'14d'})}
  async function account(id){const [rows]=await pool.execute('SELECT id,name,email,campus,bio,created_at AS createdAt FROM users WHERE id=?',[id]);return rows[0]||null}
- app.get('/api/health',async()=>({ok:true,service:'zhixu-campus-marketplace',database:await connectDatabase(),time:new Date().toISOString()}))
+ app.get('/api/health',async()=>({ok:true,service:'zhiyu-campus-marketplace',database:await connectDatabase(),time:new Date().toISOString()}))
  app.post('/api/auth/register',async(req,reply)=>{
   const d=validate(reply,z.object({name:z.string().trim().min(2).max(48),email:z.string().trim().email().max(191),password:z.string().min(8).max(100)}),req.body);if(d.error)return d
   const email=d.email.toLowerCase(),[found]=await pool.execute('SELECT id FROM users WHERE email=?',[email])
   if(found.length)return denied(reply,409,'这个邮箱已注册，请直接登录。')
-  const id=uuid();await pool.execute('INSERT INTO users(id,name,email,password_hash,campus) VALUES(?,?,?,?,?)',[id,d.name,email,await bcrypt.hash(d.password,12),'知序大学'])
+  const id=uuid();await pool.execute('INSERT INTO users(id,name,email,password_hash,campus) VALUES(?,?,?,?,?)',[id,d.name,email,await bcrypt.hash(d.password,12),'知遇大学'])
   const user=await account(id);reply.code(201);return {token:token(user),user}
  })
  app.post('/api/auth/login',async(req,reply)=>{
@@ -104,7 +104,7 @@ export async function buildApp(){
   await pool.execute('INSERT INTO messages(id,conversation_id,sender_id,content) VALUES(?,?,?,?)',[uuid(),req.params.id,req.user.sub,d.content]);reply.code(201);return {ok:true}
  })
  app.post('/api/conversations/:id/orders',{...privateRoute},async(req,reply)=>{
-  const d=validate(reply,z.object({meetupNote:z.string().trim().max(240).default(''),campus:z.string().trim().min(2).max(96).default('知序大学')}),req.body||{});if(d.error)return d
+  const d=validate(reply,z.object({meetupNote:z.string().trim().max(240).default(''),campus:z.string().trim().min(2).max(96).default('知遇大学')}),req.body||{});if(d.error)return d
   const c=await pool.getConnection()
   try{
    await c.beginTransaction()
@@ -177,12 +177,20 @@ export async function buildApp(){
  return app
 }
 
-async function start(){
- const raw=await readFile(new URL('../migrations/001_initial.sql',import.meta.url),'utf8')
+async function runMigration(file){
+ const raw=await readFile(new URL('../migrations/'+file,import.meta.url),'utf8')
  for(const statement of raw.split(';').map(x=>x.trim()).filter(x=>x&&!x.startsWith('CREATE DATABASE')&&!x.startsWith('USE ')))await pool.query(statement)
+}
+
+async function start(){
+ await runMigration('001_initial.sql')
+ // 旧库以校园字段默认值识别版本，新库及已完成迁移的库无需重复改表。
+ const [legacy]=await pool.query(`SELECT 1 FROM information_schema.columns WHERE table_schema=DATABASE()
+  AND table_name IN ('users','products') AND column_name='campus' AND column_default='知序大学' LIMIT 1`)
+ if(legacy.length)await runMigration('002_zhiyu.sql')
  const {database,host,port}=await connectDatabase();const app=await buildApp()
  if(process.env.NODE_ENV!=='production'&&process.env.SEED_DEMO!=='false'){const {seedDemoData}=await import('./seed-data.js');await seedDemoData()}
  const address=await app.listen({host:process.env.HOST||'127.0.0.1',port:Number(process.env.PORT||3001)})
- console.log('知序 API 已运行 '+address+' · MySQL '+host+':'+port+'/'+database)
+ console.log('知遇 API 已运行 '+address+' · MySQL '+host+':'+port+'/'+database)
 }
 if(process.env.NODE_ENV!=='test')start().catch(async e=>{console.error(e);await pool.end();process.exitCode=1})

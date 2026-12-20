@@ -21,8 +21,8 @@ export default defineConfig(({mode})=>{
       includeAssets: ['favicon.svg'],
       manifest: {
         id: base,
-        name: '知序 · 校园知识集市',
-        short_name: '知序',
+        name: '知遇 · 校园知识集市',
+        short_name: '知遇',
         description: '校园里的知识商品集市，让好内容流动起来。',
         theme_color: '#f4f6f3',
         background_color: '#f4f6f3',

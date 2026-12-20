@@ -1,4 +1,4 @@
-const TOKEN='zhixu-token'
+const TOKEN='zhiyu-token'
 let onUnauthorized=()=>{}
 const demoMode=import.meta.env.VITE_DEMO_MODE==='true'
 let demoHandler

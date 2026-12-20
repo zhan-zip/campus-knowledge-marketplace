@@ -1,7 +1,7 @@
 import { catalog } from './catalog.js'
 
-const STATE_KEY = 'zhixu-pages-demo-v1'
-const TOKEN_KEY = 'zhixu-token'
+const STATE_KEY = 'zhiyu-pages-demo-v1'
+const TOKEN_KEY = 'zhiyu-token'
 const sellers = ['沈予安', '林望舒', '周以宁', '陈知夏', '许闻溪', '顾明川']
 const bios = ['喜欢把一门课整理成能复用的笔记。', '边学边做，边做边记录。', '想让好用的学习资料继续流动。', '持续整理课堂里最重要的那一点。']
 const id = () => globalThis.crypto?.randomUUID?.() || `demo-${Date.now()}-${Math.random().toString(36).slice(2)}`
@@ -11,8 +11,8 @@ function initialState() {
   const users = sellers.map((name, index) => ({
     id: `demo-seller-${index + 1}`,
     name,
-    email: `seller-${index + 1}@demo.zhixu.local`,
-    campus: '知序大学',
+    email: `seller-${index + 1}@demo.zhiyu.local`,
+    campus: '知遇大学',
     bio: bios[index % bios.length],
     password: 'demo123456',
     createdAt: new Date(Date.now() - (index + 2) * 86400000).toISOString()
@@ -28,7 +28,7 @@ function initialState() {
       price: product.price,
       coverUrl: product.cover,
       conditionLabel: product.condition,
-      campus: '知序大学',
+      campus: '知遇大学',
       status: 'available',
       views: 0,
       createdAt: new Date(Date.now() - index * 3600000).toISOString()
@@ -64,11 +64,11 @@ const requireUser = () => {
 const apiError = (status, message) => Object.assign(new Error(message), { status })
 const productForView = product => {
   const seller = state.users.find(user => user.id === product.sellerId)
-  return { ...product, sellerName: seller?.name || '知序同学', price: Number(product.price) }
+  return { ...product, sellerName: seller?.name || '知遇同学', price: Number(product.price) }
 }
 const messageForView = message => ({
   ...message,
-  senderName: state.users.find(user => user.id === message.senderId)?.name || '知序同学'
+  senderName: state.users.find(user => user.id === message.senderId)?.name || '知遇同学'
 })
 
 function addSystemMessage(conversationId, senderId, content) {
@@ -84,7 +84,7 @@ function handle(method, path, body = {}) {
   const user = currentUserId() ? state.users.find(candidate => candidate.id === currentUserId()) : null
 
   if (method === 'GET' && pathname === '/health') {
-    return { ok: true, service: 'zhixu-pages-demo', database: null, mode: 'browser-local-demo' }
+    return { ok: true, service: 'zhiyu-pages-demo', database: null, mode: 'browser-local-demo' }
   }
 
   if (method === 'POST' && pathname === '/auth/register') {
@@ -95,7 +95,7 @@ function handle(method, path, body = {}) {
       throw apiError(400, '请检查姓名、校园邮箱和至少 8 位的密码。')
     }
     if (state.users.some(candidate => candidate.email === email)) throw apiError(409, '这个邮箱已注册，请直接登录。')
-    const created = { id: id(), name, email, password, campus: '知序大学', bio: '', createdAt: new Date().toISOString() }
+    const created = { id: id(), name, email, password, campus: '知遇大学', bio: '', createdAt: new Date().toISOString() }
     state.users.push(created)
     save()
     return { token: created.id, user: publicUser(created) }
@@ -161,7 +161,7 @@ function handle(method, path, body = {}) {
     const product = {
       id: id(), sellerId: account.id, title, category: body.category, description,
       price: Number(body.price), coverUrl, conditionLabel: String(body.conditionLabel || '原创整理'),
-      campus: account.campus || '知序大学', status: 'available', views: 0, createdAt: new Date().toISOString()
+      campus: account.campus || '知遇大学', status: 'available', views: 0, createdAt: new Date().toISOString()
     }
     state.products.unshift(product)
     save()
@@ -214,7 +214,7 @@ function handle(method, path, body = {}) {
         return {
           id: conversation.id, productId: product?.id, productTitle: product?.title || '已下架内容',
           coverUrl: product?.coverUrl, price: product?.price, buyerId: conversation.buyerId,
-          sellerId: conversation.sellerId, otherName: state.users.find(candidate => candidate.id === otherId)?.name || '知序同学',
+          sellerId: conversation.sellerId, otherName: state.users.find(candidate => candidate.id === otherId)?.name || '知遇同学',
           lastMessage: lastMessage?.content || '', lastMessageAt: lastMessage?.createdAt || conversation.updatedAt,
           unread: state.messages.filter(message => message.conversationId === conversation.id && message.senderId !== account.id && message.kind !== 'system').length
         }
@@ -268,7 +268,7 @@ function handle(method, path, body = {}) {
     const order = {
       id: id(), productId: product.id, conversationId: conversation.id,
       buyerId: conversation.buyerId, sellerId: conversation.sellerId,
-      title: product.title, price: Number(product.price), campus: body.campus || account.campus || '知序大学',
+      title: product.title, price: Number(product.price), campus: body.campus || account.campus || '知遇大学',
       meetupNote: body.meetupNote || '', status: 'awaiting-payment', createdAt: new Date().toISOString()
     }
     state.orders.unshift(order)
@@ -321,7 +321,7 @@ function handle(method, path, body = {}) {
     const account = requireUser()
     return { orders: state.orders.filter(order => order.buyerId === account.id || order.sellerId === account.id).map(order => ({
       ...order,
-      otherName: state.users.find(candidate => candidate.id === (order.buyerId === account.id ? order.sellerId : order.buyerId))?.name || '知序同学',
+      otherName: state.users.find(candidate => candidate.id === (order.buyerId === account.id ? order.sellerId : order.buyerId))?.name || '知遇同学',
       hasReviewed: state.reviews.some(review => review.orderId === order.id && review.authorId === account.id)
     })) }
   }
@@ -331,7 +331,7 @@ function handle(method, path, body = {}) {
       const recipient = state.users.find(candidate => candidate.id === review.recipientId)
       const authored = state.reviews.filter(candidate => candidate.recipientId === review.recipientId)
       return {
-        ...review, name: recipient?.name || '知序同学', campus: recipient?.campus || '知序大学',
+        ...review, name: recipient?.name || '知遇同学', campus: recipient?.campus || '知遇大学',
         title: state.orders.find(order => order.id === review.orderId)?.title || '校园知识商品',
         averageRating: authored.reduce((sum, candidate) => sum + candidate.rating, 0) / Math.max(1, authored.length),
         reviewCount: authored.length
