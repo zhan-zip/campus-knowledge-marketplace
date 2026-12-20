@@ -18,7 +18,7 @@ export default defineConfig(({mode})=>{
     vue(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg'],
+      includeAssets: ['icons/favicon.png', 'icons/apple-touch-icon.png'],
       manifest: {
         id: base,
         name: '知遇 · 校园知识集市',
