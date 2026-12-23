@@ -8,7 +8,7 @@ export async function saveToken(value){localStorage.setItem(TOKEN,value)}
 export function clearToken(){localStorage.removeItem(TOKEN)}
 async function useDemoApi(path,options){
  if(!demoHandler){const module=await import('./demo-api.js');demoHandler=module.demoApi}
- try{return await demoHandler(path,options)}catch(error){if(error.status===401){clearToken();onUnauthorized()}throw error}
+ try{return await demoHandler(path,options)}catch(error){if(error.status===401 && path!=='/auth/login'){clearToken();onUnauthorized()}throw error}
 }
 export async function api(path,options={}){
  if(demoMode)return useDemoApi(path,options)
@@ -20,7 +20,7 @@ export async function api(path,options={}){
  catch{return failNetwork()}
  let data={}
  try{data=await response.json()}catch{}
- if(response.status===401){clearToken();onUnauthorized()}
+ if(response.status===401 && path!=='/auth/login' && token===getToken()){clearToken();onUnauthorized()}
  if(!response.ok){const error=new Error(data.error||'暂时无法完成，请稍后重试。');error.status=response.status;throw error}
  return data
 }
@@ -30,7 +30,7 @@ export const endpoints={
  signUp:(body)=>api('/auth/register',{method:'POST',body}),
  me:()=>api('/auth/me'),
  products:(params={})=>api('/products?'+new URLSearchParams(params)),
- product:(id)=>api('/products/'+encodeURIComponent(id)),
+ product:(id,view=true)=>api('/products/'+encodeURIComponent(id)+(view?'':'?view=0')),
  publish:(body)=>api('/products',{method:'POST',body}),
  updateProduct:(id,body)=>api('/products/'+encodeURIComponent(id),{method:'PATCH',body}),
  hideProduct:(id)=>api('/products/'+encodeURIComponent(id),{method:'DELETE'}),
@@ -41,6 +41,7 @@ export const endpoints={
  startConversation:(productId)=>api('/conversations',{method:'POST',body:{productId}}),
  messages:(id)=>api('/conversations/'+encodeURIComponent(id)+'/messages'),
  sendMessage:(id,content)=>api('/conversations/'+encodeURIComponent(id)+'/messages',{method:'POST',body:{content}}),
+ checkout:body=>api('/checkout',{method:'POST',body}),
  createOrder:(id,body)=>api('/conversations/'+encodeURIComponent(id)+'/orders',{method:'POST',body}),
  payOrder:(id)=>api('/orders/'+encodeURIComponent(id)+'/pay',{method:'POST',body:{}}),
  confirmOrder:(id)=>api('/orders/'+encodeURIComponent(id)+'/confirm',{method:'POST',body:{}}),

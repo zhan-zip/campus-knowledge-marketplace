@@ -38,8 +38,8 @@ export default defineConfig(({mode})=>{
           { src: icon('icon-512-maskable.png'), sizes: '512x512', type: 'image/png', purpose: 'maskable' }
         ],
         shortcuts: [
-          { name: '知识集市', url: `${base}#/market`, icons: [{ src: icon('icon-192.png'), sizes: '192x192' }] },
-          { name: '发布商品', url: `${base}#/profile`, icons: [{ src: icon('icon-192.png'), sizes: '192x192' }] }
+          { name: '知识集市', url: base+(demoMode?'#/':'')+'market', icons: [{ src: icon('icon-192.png'), sizes: '192x192' }] },
+          { name: '发布商品', url: base+(demoMode?'#/':'')+'profile?publish=1', icons: [{ src: icon('icon-192.png'), sizes: '192x192' }] }
         ]
       },
       workbox: {

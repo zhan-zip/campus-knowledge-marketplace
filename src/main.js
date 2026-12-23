@@ -3,6 +3,7 @@ import { createApp } from 'vue'
 import App from './App.vue'
 import { router } from './router.js'
 import './style.css'
+import './flows.css'
 import { restoreSession } from './stores/session.js'
 import { api } from './lib/api.js'
 const app=createApp(App)

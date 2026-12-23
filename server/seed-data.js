@@ -1,3 +1,4 @@
+import { sampleText } from '../src/lib/samples.js'
 import bcrypt from 'bcryptjs'
 import { createHash } from 'node:crypto'
 import { pool } from './db.js'
@@ -10,5 +11,11 @@ const sellers=[
 export async function seedDemoData(){
  const passwordHash=await bcrypt.hash(createHash('sha256').update('zhiyu-demo-disabled').digest('hex'),10)
  for(let i=0;i<sellers.length;i++){const [name,code]=sellers[i];await pool.execute('INSERT IGNORE INTO users(id,name,email,password_hash,campus,bio) VALUES(?,?,?,?,?,?)',[uuid('user:'+code),name,code+'@seed.zhiyu.local',passwordHash,'知遇大学',['喜欢把一门课整理成能复用的笔记。','边学边做，边做边记录。','想让好用的学习资料继续流动。','持续整理课堂里最重要的那一点。'][i%4]])}
- for(let i=0;i<catalog.length;i++){const p=catalog[i],s=sellers[i%sellers.length];await pool.execute('INSERT IGNORE INTO products(id,seller_id,title,category,description,price,cover_url,condition_label,campus) VALUES(?,?,?,?,?,?,?,?,?)',[uuid('product:'+i+':'+p.title),uuid('user:'+s[1]),p.title,p.category,p.description,p.price,p.cover,p.condition,'知遇大学'])}
+ for (const [i,p] of catalog.entries()) {
+  const id = uuid('product:'+i+':'+p.title)
+  const seller = uuid('user:'+sellers[i%sellers.length][1])
+  await pool.execute('INSERT IGNORE INTO products(id,seller_id,title,category,description,price,cover_url,condition_label,campus,preview) VALUES(?,?,?,?,?,?,?,?,?,?)',
+   [id,seller,p.title,p.category,p.description,p.price,p.cover,p.condition,'知遇大学',sampleText(i)])
+  await pool.execute('UPDATE products SET preview=? WHERE id=? AND preview IS NULL',[sampleText(i),id])
+ }
 }

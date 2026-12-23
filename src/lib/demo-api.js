@@ -1,3 +1,4 @@
+import { sampleText } from './samples.js'
 import { catalog } from './catalog.js'
 
 const STATE_KEY = 'zhiyu-pages-demo-v1'
@@ -25,6 +26,7 @@ function initialState() {
       title: product.title,
       category: product.category,
       description: product.description,
+      preview: sampleText(index),
       price: product.price,
       coverUrl: product.cover,
       conditionLabel: product.condition,
@@ -45,7 +47,14 @@ function readState() {
   try {
     const saved = JSON.parse(localStorage.getItem(STATE_KEY) || 'null')
     if (saved && Array.isArray(saved.users) && Array.isArray(saved.products)) {
-      return { ...initialState(), ...saved }
+      const base = initialState()
+      // 只补充新增样例，保留原有商品的成交和下架状态。
+      for (const p of saved.products) {
+        const seed = base.products.find(item => item.id === p.id)
+        if (seed) p.preview ??= seed.preview
+      }
+      const known = new Set(saved.products.map(p => p.id))
+      return { ...base, ...saved, products: [...saved.products, ...base.products.filter(p => !known.has(p.id))] }
     }
   } catch {
     // 忽略无法读取的演示数据，使用本地初始商品。
@@ -53,7 +62,10 @@ function readState() {
   return initialState()
 }
 
-const state = readState()
+let state = readState()
+window.addEventListener('storage', event => {
+  if (event.key === STATE_KEY) state = readState()
+})
 const save = () => localStorage.setItem(STATE_KEY, JSON.stringify(state))
 const currentUserId = () => state.users.find(user => user.id === localStorage.getItem(TOKEN_KEY))?.id || null
 const requireUser = () => {
@@ -127,6 +139,7 @@ function handle(method, path, body = {}) {
     const category = url.searchParams.get('category')
     const query = (url.searchParams.get('q') || '').trim().toLocaleLowerCase()
     const sort = url.searchParams.get('sort')
+    const offset = Math.max(0, Math.floor(Number(url.searchParams.get('offset')) || 0))
     const limit = Math.max(1, Math.min(60, Number(url.searchParams.get('limit')) || 40))
     let products = state.products.filter(product => product.status === 'available')
     if (category && ['study-notes', 'exam-prep', 'ebooks', 'skills', 'creative'].includes(category)) {
@@ -137,14 +150,16 @@ function handle(method, path, body = {}) {
       return `${product.title} ${product.description} ${seller?.name || ''}`.toLocaleLowerCase().includes(query)
     })
     products.sort((a, b) => sort === 'price-asc' ? a.price - b.price : sort === 'price-desc' ? b.price - a.price : b.createdAt.localeCompare(a.createdAt))
-    return { products: products.slice(0, limit).map(productForView) }
+    return { products: products.slice(offset, offset + limit).map(productForView) }
   }
 
   if (method === 'GET' && parts[0] === 'products' && parts.length === 2) {
     const product = state.products.find(candidate => candidate.id === parts[1] && candidate.status !== 'hidden')
     if (!product) throw apiError(404, '这件知识商品已下架或不存在。')
-    product.views += 1
-    save()
+    if(url.searchParams.get('view')!=='0'){
+      product.views += 1
+      save()
+    }
     return { product: productForView(product) }
   }
 
@@ -158,8 +173,10 @@ function handle(method, path, body = {}) {
       throw apiError(400, '请检查商品信息和价格。')
     }
     if (!['study-notes', 'exam-prep', 'ebooks', 'skills', 'creative'].includes(body.category)) throw apiError(400, '请选择商品分类。')
+    const preview = String(body.preview || '').trim()
+    if (preview.length > 1200 || Number(body.price)>99999) throw apiError(400,'请检查试读内容和价格。')
     const product = {
-      id: id(), sellerId: account.id, title, category: body.category, description,
+      preview, id: id(), sellerId: account.id, title, category: body.category, description,
       price: Number(body.price), coverUrl, conditionLabel: String(body.conditionLabel || '原创整理'),
       campus: account.campus || '知遇大学', status: 'available', views: 0, createdAt: new Date().toISOString()
     }
@@ -176,7 +193,7 @@ function handle(method, path, body = {}) {
     if (body.status && !['available', 'hidden'].includes(body.status)) throw apiError(400, '商品状态不正确。')
     if (body.status && !['available', 'hidden'].includes(product.status)) throw apiError(409, '有人正在交易或这件内容已完成，暂时不能更改上架状态。')
     if (body.status) product.status = body.status
-    for (const field of ['title', 'category', 'description', 'price', 'coverUrl', 'conditionLabel']) {
+    for (const field of ['title', 'category', 'description', 'preview', 'price', 'coverUrl', 'conditionLabel']) {
       if (body[field] !== undefined) product[field] = field === 'price' ? Number(body[field]) : body[field]
     }
     save()
@@ -195,9 +212,10 @@ function handle(method, path, body = {}) {
 
   if (method === 'PUT' && parts[0] === 'favorites' && parts.length === 2) {
     const account = requireUser()
-    const product = state.products.find(candidate => candidate.id === parts[1] && candidate.status === 'available')
+    const product = state.products.find(candidate => candidate.id === parts[1])
     if (!product) throw apiError(404, '这件商品暂时无法收藏。')
     const index = state.favorites.findIndex(favorite => favorite.userId === account.id && favorite.productId === product.id)
+    if (index < 0 && product.status !== 'available') throw apiError(409, '这件商品暂时无法收藏。')
     if (index >= 0) state.favorites.splice(index, 1)
     else state.favorites.push({ userId: account.id, productId: product.id, createdAt: new Date().toISOString() })
     save()
@@ -210,13 +228,13 @@ function handle(method, path, body = {}) {
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).map(conversation => {
         const product = state.products.find(candidate => candidate.id === conversation.productId)
         const otherId = conversation.buyerId === account.id ? conversation.sellerId : conversation.buyerId
-        const lastMessage = state.messages.filter(message => message.conversationId === conversation.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]
+        const lastMessage = state.messages.findLast(message => message.conversationId === conversation.id)
         return {
           id: conversation.id, productId: product?.id, productTitle: product?.title || '已下架内容',
-          coverUrl: product?.coverUrl, price: product?.price, buyerId: conversation.buyerId,
+          productStatus:product?.status, coverUrl: product?.coverUrl, price: product?.price, buyerId: conversation.buyerId,
           sellerId: conversation.sellerId, otherName: state.users.find(candidate => candidate.id === otherId)?.name || '知遇同学',
           lastMessage: lastMessage?.content || '', lastMessageAt: lastMessage?.createdAt || conversation.updatedAt,
-          unread: state.messages.filter(message => message.conversationId === conversation.id && message.senderId !== account.id && message.kind !== 'system').length
+          unread: state.messages.filter(message => message.conversationId === conversation.id && message.senderId !== account.id).length
         }
       })
     return { conversations }
@@ -244,7 +262,9 @@ function handle(method, path, body = {}) {
     if (!conversation) throw apiError(404, '没有找到这条会话。')
     const messages = state.messages.filter(message => message.conversationId === conversation.id).sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map(messageForView)
     const orders = state.orders.filter(order => order.conversationId === conversation.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    return { messages, orders }
+    return { messages, orders: orders.map(order => ({
+      ...order, hasReviewed: state.reviews.some(review => review.orderId === order.id && review.authorId === account.id)
+    })) }
   }
 
   if (parts[0] === 'conversations' && parts[1] && parts[2] === 'messages' && method === 'POST') {
@@ -257,6 +277,38 @@ function handle(method, path, body = {}) {
     conversation.updatedAt = new Date().toISOString()
     save()
     return { ok: true }
+  }
+
+  if (method === 'POST' && pathname === '/checkout') {
+    const account = requireUser()
+    const product = state.products.find(p => p.id === body.productId)
+    if (!product || product.status !== 'available') throw apiError(409, '这份内容已下架或正在交易，请重新选择。')
+    if (product.sellerId === account.id) throw apiError(403, '不能购买自己发布的内容。')
+    if (Number(product.price) !== body.amount) throw apiError(409, '价格已变动，请重新打开详情核对金额。')
+    const campus = String(body.campus || '').trim()
+    const meetupNote = String(body.meetupNote || '').trim()
+    if (campus.length < 2 || campus.length > 96 || meetupNote.length < 2 || meetupNote.length > 240) {
+      throw apiError(400, '请填写校区和具体交接安排。')
+    }
+    const now = new Date().toISOString()
+    let thread = state.conversations.find(c => c.productId === product.id && c.buyerId === account.id)
+    if (!thread) {
+      thread = { id:id(), productId:product.id, buyerId:account.id, sellerId:product.sellerId, updatedAt:now }
+      state.conversations.push(thread)
+    }
+    const order = {
+      id:id(), productId:product.id, conversationId:thread.id, buyerId:account.id, sellerId:product.sellerId,
+      title:product.title, price:Number(product.price), campus, meetupNote, status:'paid', createdAt:now,
+      paymentReference:'SIM-' + id().toUpperCase()
+    }
+    state.orders.unshift(order)
+    product.status = 'reserved'
+    addSystemMessage(thread.id, account.id, `买家已模拟付款 ¥${order.price} · ${campus} · ${meetupNote}。请在当面交接后确认。`)
+    try { save() } catch {
+      state = readState()
+      throw apiError(507, '浏览器存储空间不足，未能生成订单。')
+    }
+    return { simulated:true, order }
   }
 
   if (parts[0] === 'conversations' && parts[1] && parts[2] === 'orders' && method === 'POST') {
@@ -286,7 +338,7 @@ function handle(method, path, body = {}) {
     order.status = 'paid'
     order.paymentReference = `SIM-${Date.now().toString(36).toUpperCase()}`
     const product = state.products.find(candidate => candidate.id === order.productId)
-    if (product) product.status = 'sold'
+    if (product) product.status = 'reserved'
     addSystemMessage(order.conversationId, account.id, '订单已付款（演示环境模拟），请通过校内私信确认自提时间。')
     save()
     return { ok: true, simulated: true, orderId: order.id }
@@ -299,7 +351,11 @@ function handle(method, path, body = {}) {
     if (order.status === 'accepted') return { ok: true, accepted: true }
     if (!['awaiting-payment', 'paid'].includes(order.status)) throw apiError(409, '订单状态已变化，无法确认。')
     order.status = order.status === 'awaiting-payment' ? 'accepted' : 'confirmed'
-    addSystemMessage(order.conversationId, account.id, '卖家已确认交易，请双方前往「树」留下评价。')
+    if (order.status === 'confirmed') {
+      const product = state.products.find(p => p.id === order.productId)
+      if (product) product.status = 'sold'
+    }
+    addSystemMessage(order.conversationId, account.id, order.status === 'confirmed' ? '交接完成，可以前往口碑树互相评价。' : '卖家已确认交易信息，等待买家模拟付款。')
     save()
     return { ok: true }
   }
@@ -308,11 +364,11 @@ function handle(method, path, body = {}) {
     const account = requireUser()
     const order = state.orders.find(candidate => candidate.id === parts[1] && candidate.sellerId === account.id)
     if (!order) throw apiError(403, '只有本次交易的卖家可以拒绝。')
-    if (!['awaiting-payment', 'accepted'].includes(order.status)) throw apiError(409, '订单状态已经变化，无法拒绝。')
+    if (!['awaiting-payment', 'accepted', 'paid'].includes(order.status)) throw apiError(409, '订单状态已经变化，无法拒绝。')
     order.status = 'rejected'
     const product = state.products.find(candidate => candidate.id === order.productId)
-    if (product?.status === 'reserved') product.status = 'available'
-    addSystemMessage(order.conversationId, account.id, '卖家拒绝了本次交易，商品已重新开放。')
+    if (['reserved','sold'].includes(product?.status)) product.status = 'available'
+    addSystemMessage(order.conversationId, account.id, order.paymentReference ? '卖家拒绝交易，模拟款项已退回，商品已重新开放。' : '卖家拒绝了本次交易，商品已重新开放。')
     save()
     return { ok: true }
   }
@@ -331,7 +387,7 @@ function handle(method, path, body = {}) {
       const recipient = state.users.find(candidate => candidate.id === review.recipientId)
       const authored = state.reviews.filter(candidate => candidate.recipientId === review.recipientId)
       return {
-        ...review, name: recipient?.name || '知遇同学', campus: recipient?.campus || '知遇大学',
+        ...review, authorName:state.users.find(u => u.id === review.authorId)?.name, name: recipient?.name || '知遇同学', campus: recipient?.campus || '知遇大学',
         title: state.orders.find(order => order.id === review.orderId)?.title || '校园知识商品',
         averageRating: authored.reduce((sum, candidate) => sum + candidate.rating, 0) / Math.max(1, authored.length),
         reviewCount: authored.length
@@ -370,6 +426,8 @@ export async function demoApi(path, options = {}) {
   if (typeof body === 'string') {
     try { body = JSON.parse(body) } catch { body = {} }
   }
+  // 同一浏览器内的页面可能在存储事件到达前交替操作，写入前先读取最新状态。
+  if (method !== 'GET' && localStorage.getItem(STATE_KEY)) state = readState()
   const result = handle(method, path, body)
   if (result && typeof result === 'object' && result.statusCode) {
     const { statusCode, ...data } = result

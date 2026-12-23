@@ -1,0 +1,34 @@
+<svg viewBox="0 0 420 295" xmlns="http://www.w3.org/2000/svg" fill="none">
+ <defs>
+  <linearGradient id="a" x2=".7" y2="1"><stop stop-color="#b7e2a4"/><stop offset="1" stop-color="#5aa792"/></linearGradient>
+  <linearGradient id="b" x2=".2" y2="1"><stop stop-color="#d2ef98"/><stop offset="1" stop-color="#8cbf6e"/></linearGradient>
+  <linearGradient id="c" x2=".7" y2="1"><stop stop-color="#8898ef"/><stop offset="1" stop-color="#425bd5"/></linearGradient>
+  <linearGradient id="stem"><stop stop-color="#45589c"/><stop offset="1" stop-color="#23356b"/></linearGradient>
+  <radialGradient id="shade"><stop stop-color="#8ba6c7" stop-opacity=".44"/><stop offset="1" stop-color="#b4c3da" stop-opacity="0"/></radialGradient>
+  <g id="leaf"><path d="M0 0Q-40 -21 0 -68Q40 -21 0 0" fill="currentColor"/><path d="M0 0V-49L0 -20L-10 -32M0 -28L8 -40" stroke="white" stroke-opacity=".65" stroke-width="1.4"/></g>
+  <path id="star" d="M0 -12L3 -4L11 -3L5 3L7 11L0 7L-7 11L-5 3L-11 -3L-3 -4Z" fill="#ffc361"/>
+ </defs>
+ <circle cx="210" cy="139" r="129" fill="#fff" opacity=".46"/>
+ <g stroke="#b1bfe4" stroke-width=".85"><circle cx="210" cy="139" r="125" stroke-dasharray="2 6"/><ellipse cx="210" cy="151" rx="182" ry="80" transform="rotate(-19 210 151)" opacity=".65"/><ellipse cx="210" cy="247" rx="166" ry="32" opacity=".65"/><ellipse cx="210" cy="247" rx="134" ry="24" stroke-dasharray="4 5"/></g>
+ <ellipse cx="211" cy="247" rx="118" ry="26" fill="url(#shade)"/>
+ <path d="M111 225L208 238L308 224L315 238L210 261L105 239Z" fill="url(#c)"/>
+ <path d="M113 217L208 237L307 217V234L210 255L113 234Z" fill="#dce2fc"/>
+ <path d="M113 217Q162 206 210 233Q254 205 307 217L210 245Z" fill="white"/>
+ <path d="M195 238Q207 215 204 178L195 88H206L217 172L215 211Q214 225 226 238Z" fill="url(#stem)"/>
+ <g stroke="#3f5487" stroke-linecap="round">
+  <path d="M210 195Q177 142 130 126M209 173Q252 163 281 90M209 213Q246 188 291 182" stroke-width="7"/>
+  <path d="M179 157Q165 123 171 95M185 165Q140 173 119 162M240 153L242 100M270 184L316 148M204 132L225 73" stroke-width="4"/>
+ </g>
+ <path d="M201 108Q147 76 199 18Q255 67 201 108" fill="url(#a)"/>
+ <path d="M163 146Q84 151 91 74Q164 76 163 146" fill="url(#b)"/>
+ <path d="M253 152Q245 67 322 64Q332 132 253 152" fill="url(#a)"/>
+ <path d="M201 110L201 47M165 146L111 96M251 154L305 83" stroke="#fff" stroke-opacity=".64" stroke-width="2"/>
+ <use href="#leaf" color="#748ae1" transform="translate(174 113) rotate(-21) scale(.9)"/>
+ <use href="#leaf" color="#8bbc72" transform="translate(237 113) rotate(17) scale(.94)"/>
+ <use href="#leaf" color="#7196dd" transform="translate(162 169) rotate(-84)"/>
+ <use href="#leaf" color="#6bb49b" transform="translate(177 182) rotate(-118) scale(.66)"/>
+ <use href="#leaf" color="#b5d97c" transform="translate(283 178) rotate(58)"/>
+ <use href="#leaf" color="#6885d9" transform="translate(258 188) rotate(110) scale(.75)"/>
+ <use href="#star" transform="translate(330 124)"/><use href="#star" transform="translate(86 185) scale(.75)"/><use href="#star" transform="translate(266 41) scale(.68)"/>
+ <circle cx="54" cy="125" r="4" fill="#a1b6ff"/><circle cx="352" cy="189" r="6" fill="#89bfa3"/>
+</svg>
